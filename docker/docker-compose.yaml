@@ -1,0 +1,31 @@
+services:
+  web:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    ports:
+      - "5001:5000"
+    environment:
+      # In production: would override this to use e.g. AWS RDS
+      DATABASE_URL: postgresql://postgres:pg_test_pass@pgsql:5432/urlshortener
+    depends_on:
+      pgsql:
+        condition: service_healthy
+
+  pgsql:
+    image: postgres:17
+    environment:
+      # In production: password could be managed in AWS SecretsManager
+      # Automatically rotated accordingly
+      POSTGRES_PASSWORD: pg_test_pass
+      POSTGRES_DB: urlshortener
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d urlshortener"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  postgres_data:

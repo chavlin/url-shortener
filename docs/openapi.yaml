@@ -1,0 +1,156 @@
+openapi: 3.0.3
+info:
+  title: URL Shortener API
+  version: 1.0.0
+
+paths:
+  /health-check:
+    get:
+      summary: Health check
+      operationId: healthCheck
+      responses:
+        "200":
+          description: Service is healthy
+          content:
+            text/plain:
+              schema:
+                type: string
+                example: All Good!
+
+  /v1/short_url/create:
+    post:
+      summary: Create a short URL
+      operationId: createShortUrl
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ShortenRequest"
+      responses:
+        "200":
+          description: Short URL created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShortenResponse"
+        "400":
+          description: Invalid URL supplied
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /v1/short_url:
+    get:
+      summary: Look up a short URL by code
+      operationId: getShortUrl
+      parameters:
+        - $ref: "#/components/parameters/code"
+      responses:
+        "200":
+          description: URL found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShortenResponse"
+        "400":
+          description: Missing code parameter
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Invalid or unknown short code
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    delete:
+      summary: Delete a short URL by code
+      operationId: deleteShortUrl
+      parameters:
+        - $ref: "#/components/parameters/code"
+      responses:
+        "204":
+          description: Deleted successfully
+        "400":
+          description: Missing code parameter
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Invalid or unknown short code
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /v1/short_url/redirect:
+    get:
+      summary: Redirect to the original URL
+      operationId: redirectShortUrl
+      parameters:
+        - $ref: "#/components/parameters/code"
+      responses:
+        "302":
+          description: Redirect to the original URL
+          headers:
+            Location:
+              schema:
+                type: string
+                format: uri
+        "400":
+          description: Missing code parameter
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Invalid or unknown short code
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+components:
+  parameters:
+    code:
+      name: code
+      in: query
+      required: true
+      description: Base62-encoded short code
+      schema:
+        type: string
+        example: pa0
+
+  schemas:
+    ShortenRequest:
+      type: object
+      required: [url]
+      properties:
+        url:
+          type: string
+          format: uri
+          maxLength: 500
+          example: https://example.com/some/long/path
+
+    ShortenResponse:
+      type: object
+      required: [short_code, long_url]
+      properties:
+        short_code:
+          type: string
+          example: pa0
+        long_url:
+          type: string
+          example: https://example.com/some/long/path
+
+    ErrorResponse:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
+          example: "No URL found for code 'pa0'"
